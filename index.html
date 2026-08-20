@@ -1,0 +1,1910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Circle Quest — Wizard Academy of Coordinate Magic</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;600;700;800&family=MedievalSharp&family=Orbitron:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --sky-top: #62c3f0;
+    --sky-bottom: #b7ecc9;
+    --panel: #fffaf0;
+    --panel-2: #fff1cf;
+    --ink-panel: #2f2249;
+    --accent: #9b5de5;
+    --accent-dark: #6f2dbd;
+    --pink: #ff6fa5;
+    --gold: #ffb703;
+    --green: #35c266;
+    --red: #ff5468;
+    --text: #3a2b52;
+    --text-dim: #7d6f9a;
+    --text-inverse: #fdf8ff;
+    --radius: 20px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; min-height:100vh;
+    background:
+      radial-gradient(circle at 15% 8%, rgba(255,255,255,.55) 0%, transparent 30%),
+      radial-gradient(circle at 88% 18%, rgba(255,255,255,.35) 0%, transparent 26%),
+      linear-gradient(180deg, var(--sky-top) 0%, #8fd9d0 55%, var(--sky-bottom) 100%);
+    color:var(--text);
+    font-family: "Nunito", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display:flex; align-items:center; justify-content:center; padding:24px;
+    position:relative; overflow:hidden;
+  }
+  h1, h2{ font-family:"MedievalSharp", "Baloo 2", cursive; letter-spacing:.3px; }
+  .btn{ font-family:"Baloo 2", "Nunito", sans-serif; }
+  .topbar, .pill, .hpbar-row .name, .board-stats-row, .board-center .dice, .board-center .rolls-left,
+  .speed-row, .class-card b, .progress-line, .stat b{
+    font-family:"Orbitron", "Baloo 2", sans-serif;
+  }
+  #bg-fx{
+    position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none;
+  }
+  .bg-fly{
+    position:absolute; top:var(--y, 20%); left:-14vw;
+    font-size:var(--size, 40px);
+    opacity:var(--op, .8);
+    filter:drop-shadow(0 6px 10px rgba(46,26,74,.25));
+    animation:flyAcross var(--dur, 26s) linear infinite;
+    animation-delay:var(--delay, 0s);
+    will-change:transform;
+  }
+  .bg-fly.reverse{ left:auto; right:-14vw; animation-name:flyAcrossRev; }
+  .bg-fly.bob{ animation-name:flyAcross, bob; animation-duration:var(--dur,26s), 3.2s; animation-timing-function:linear, ease-in-out; animation-iteration-count:infinite, infinite; animation-delay:var(--delay,0s), 0s; }
+  .bg-fly.bob.reverse{ animation-name:flyAcrossRev, bob; }
+  @keyframes flyAcross{
+    0%{ transform:translateX(0) translateY(0) rotate(-6deg); }
+    50%{ transform:translateX(65vw) translateY(-6vh) rotate(4deg); }
+    100%{ transform:translateX(128vw) translateY(0) rotate(-6deg); }
+  }
+  @keyframes flyAcrossRev{
+    0%{ transform:translateX(0) translateY(0) rotate(6deg) scaleX(-1); }
+    50%{ transform:translateX(-65vw) translateY(-6vh) rotate(-4deg) scaleX(-1); }
+    100%{ transform:translateX(-128vw) translateY(0) rotate(6deg) scaleX(-1); }
+  }
+  @keyframes bob{
+    0%,100%{ margin-top:0px; }
+    50%{ margin-top:-10px; }
+  }
+  #app{
+    width:100%; max-width:460px; background:var(--panel);
+    border-radius:28px; border:3px solid #ffffff;
+    box-shadow:0 24px 0 -6px rgba(111,45,189,.18), 0 20px 50px rgba(46,26,74,.35);
+    overflow:hidden; min-height:660px; display:flex; flex-direction:column;
+    position:relative; z-index:1;
+  }
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:12px 16px; background:linear-gradient(180deg,#7b3fd4,#6427b3);
+    border-bottom:3px solid #ffd166; font-size:12.5px; color:#e8dcff;
+  }
+  .topbar .stat{display:flex; align-items:center; gap:5px;}
+  .topbar b{color:#fff; font-weight:800;}
+  .topbar-gear{
+    appearance:none; border:none; background:rgba(255,255,255,.16); color:#fff;
+    width:28px; height:28px; border-radius:9px; font-size:14px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .topbar-gear:active{background:rgba(255,255,255,.3);}
+  .bottomnav{
+    display:none; border-top:3px solid #e3d6fb; background:#fff;
+    padding:8px 6px calc(8px + env(safe-area-inset-bottom));
+  }
+  .bottomnav.show{display:flex;}
+  .bottomnav .navtab{
+    flex:1; display:flex; flex-direction:column; align-items:center; gap:2px;
+    background:none; border:none; cursor:pointer; padding:6px 2px; border-radius:12px;
+    color:var(--text-dim); font-family:"Baloo 2","Nunito",sans-serif; font-weight:700; font-size:11px;
+  }
+  .bottomnav .navtab .navicon{font-size:20px; line-height:1;}
+  .bottomnav .navtab.active{color:var(--accent-dark); background:#f3ecff;}
+  .settings-row{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    background:#fff; border:2px solid #e3d6fb; border-radius:16px; padding:14px 16px; margin-bottom:12px;
+  }
+  .settings-row .label{font-weight:800; color:var(--accent-dark); font-size:14px;}
+  .settings-row .desc{font-size:12px; color:var(--text-dim); font-weight:600; margin-top:2px;}
+  .switch{position:relative; width:46px; height:26px; flex-shrink:0;}
+  .switch input{opacity:0; width:0; height:0;}
+  .switch .slider{
+    position:absolute; inset:0; background:#e3d6fb; border-radius:999px; cursor:pointer; transition:.15s;
+  }
+  .switch .slider::before{
+    content:''; position:absolute; width:20px; height:20px; left:3px; top:3px;
+    background:#fff; border-radius:50%; transition:.15s; box-shadow:0 1px 3px rgba(0,0,0,.3);
+  }
+  .switch input:checked + .slider{background:var(--accent);}
+  .switch input:checked + .slider::before{transform:translateX(20px);}
+  .danger-zone{
+    background:#fff3f3; border:2px dashed var(--red); border-radius:16px; padding:14px 16px; margin-top:6px;
+  }
+  .danger-zone .label{font-weight:800; color:#c72847; font-size:14px; margin-bottom:2px;}
+  .danger-zone .desc{font-size:12px; color:#a5223a; font-weight:600; margin-bottom:12px; line-height:1.5;}
+  .btn.danger{background:linear-gradient(180deg,#ff6b7d,var(--red)); box-shadow:0 5px 0 #9c1730;}
+  .btn.danger:active{box-shadow:0 2px 0 #9c1730;}
+  .diff-row{display:flex; gap:8px;}
+  .diff-btn{
+    flex:1; border:2px solid #e3d6fb; background:#fbf6ff; color:var(--accent-dark);
+    font-weight:800; font-size:13px; border-radius:12px; padding:10px 6px; cursor:pointer; transition:.12s;
+    font-family:"Baloo 2","Nunito",sans-serif;
+  }
+  .diff-btn.active{background:linear-gradient(180deg, var(--accent), var(--accent-dark)); color:#fff; border-color:var(--accent-dark);}
+  .screen{ flex:1; padding:28px 24px; display:none; flex-direction:column; }
+  .screen.active{display:flex; animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
+  h1{font-size:23px; margin:0 0 6px; font-weight:700; color:var(--accent-dark);}
+  h2{font-size:18px; margin:0 0 6px; font-weight:700; color:var(--accent-dark);}
+  p.sub{color:var(--text-dim); font-size:14px; margin:0 0 20px; line-height:1.55; font-weight:600;}
+  .spacer{flex:1;}
+  .btn{
+    appearance:none; border:none; cursor:pointer; border-radius:16px;
+    padding:14px 18px; font-size:16px; font-weight:700; color:var(--text-inverse);
+    background:linear-gradient(180deg, var(--accent), var(--accent-dark));
+    box-shadow:0 5px 0 #4f1f8f; transition:transform .08s ease, box-shadow .08s ease;
+    letter-spacing:.2px;
+  }
+  .btn:active{transform:translateY(3px); box-shadow:0 2px 0 #4f1f8f;}
+  .btn.secondary{background:linear-gradient(180deg,#fff,#f3ecff); color:var(--accent-dark); box-shadow:0 5px 0 #cbb8ea; border:2px solid #e3d6fb;}
+  .btn.gold{background:linear-gradient(180deg,#ffd166,var(--gold)); color:#5a3200; box-shadow:0 5px 0 #c98600;}
+  .btn:disabled{opacity:.45; cursor:not-allowed; box-shadow:none;}
+  input[type=text]{
+    width:100%; padding:13px 14px; border-radius:14px; border:2px solid #e3d6fb;
+    background:#fff; color:var(--text); font-size:16px; margin-bottom:8px; font-weight:700;
+  }
+  .err{color:var(--red); font-size:13px; min-height:18px; margin-bottom:8px; font-weight:700;}
+  .class-grid{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:18px;}
+  .class-card{
+    border:2px solid #e3d6fb; border-radius:16px; padding:14px 8px; text-align:center;
+    cursor:pointer; background:#fbf6ff; transition:.15s;
+  }
+  .class-card .icon{font-size:28px; margin-bottom:6px;}
+  .class-card.selected{border-color:var(--accent); background:#efe1ff; box-shadow:0 0 0 3px rgba(155,93,229,.25);}
+  .class-card b{display:block; font-size:13px; margin-bottom:2px; color:var(--accent-dark);}
+  .class-card span{font-size:11px; color:var(--text-dim); font-weight:600;}
+  .quest-card, .world-card{
+    border:2px solid #e3d6fb; border-radius:16px; padding:16px; margin-bottom:12px; background:#fbf6ff;
+  }
+  .world-card.locked{opacity:.5;}
+  .world-card{display:flex; justify-content:space-between; align-items:center; cursor:pointer;}
+  .world-card.locked{cursor:not-allowed;}
+  .pill{font-size:11px; padding:4px 10px; border-radius:20px; background:var(--accent); color:#fff; white-space:nowrap; font-weight:700;}
+  .world-card.locked .pill{background:#c9bede;}
+  .problem{
+    text-align:center; font-size:17px; font-weight:800; line-height:1.5; margin:14px 0 16px;
+    background:#fff8e8; border-radius:18px; padding:18px 14px; border:2px dashed var(--gold); color:var(--accent-dark);
+  }
+  .hpbar-row{display:flex; align-items:center; gap:10px; margin-bottom:12px;}
+  .hpbar-row .name{width:64px; font-size:13px; font-weight:800; color:var(--accent-dark);}
+  .hpbar{flex:1; height:12px; border-radius:8px; background:#f0e8ff; overflow:hidden; border:2px solid #e3d6fb;}
+  .hpbar .fill{height:100%; background:linear-gradient(90deg,#4fe08a,var(--green)); transition:width .3s ease;}
+  .hpbar.enemy .fill{background:linear-gradient(90deg,#ff8a9b,var(--red));}
+  .log{font-size:13px; color:var(--text-dim); min-height:20px; margin-bottom:6px; text-align:center; font-weight:700;}
+  .reward-row{display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:2px dashed #e3d6fb; font-size:14px; font-weight:700;}
+  .center{text-align:center;}
+  .big-emoji{font-size:58px; text-align:center; margin-bottom:6px; filter:drop-shadow(0 6px 10px rgba(46,26,74,.2));}
+  .options{display:flex; flex-direction:column; gap:8px; margin-bottom:14px;}
+  .option-btn{
+    text-align:left; width:100%; border:2px solid #e3d6fb; background:#fbf6ff; color:var(--text);
+    border-radius:14px; padding:12px 14px; font-size:14px; font-weight:700; cursor:pointer; transition:.12s;
+  }
+  .option-btn:hover:not(:disabled){border-color:var(--accent);}
+  .option-btn.correct{border-color:var(--green); background:#e2f9ea; color:#1c7a42;}
+  .option-btn.incorrect{border-color:var(--red); background:#ffe6e9; color:#c72847;}
+  .option-btn:disabled{cursor:default;}
+  .arcade-card{
+    border:2px solid #e3d6fb; border-radius:16px; padding:16px; margin-bottom:12px; background:#fbf6ff;
+    display:flex; align-items:center; gap:12px; cursor:pointer; transition:.15s;
+  }
+  .arcade-card:hover{border-color:var(--accent);}
+  .arcade-card .icon{font-size:30px;}
+  .arcade-card .body{flex:1;}
+  .arcade-card b{display:block; color:var(--accent-dark); font-size:14.5px; margin-bottom:2px;}
+  .arcade-card span{font-size:12px; color:var(--text-dim); font-weight:600;}
+  .link-btn{background:none; border:none; color:var(--accent-dark); font-weight:800; font-size:13px; cursor:pointer; padding:4px; text-decoration:underline;}
+  .memory-grid{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:10px;}
+  .memory-card{
+    min-height:72px; border:2px solid #e3d6fb; border-radius:12px; background:#fbf6ff; color:var(--accent-dark);
+    font-size:11.5px; font-weight:700; padding:6px; cursor:pointer; display:flex; align-items:center; justify-content:center;
+    text-align:center; line-height:1.3;
+  }
+  .memory-card.flipped{background:#fff; border-color:var(--accent);}
+  .memory-card.matched{background:#e2f9ea; border-color:var(--green); color:#1c7a42; cursor:default;}
+  .progress-line{font-size:12.5px; color:var(--text-dim); font-weight:700; text-align:center; margin-bottom:10px;}
+  .plot-wrap{border-radius:16px; overflow:hidden; border:2px solid #e3d6fb; margin-bottom:12px;}
+  .speed-row{display:flex; justify-content:space-between; font-size:13px; font-weight:800; color:var(--accent-dark); margin-bottom:10px;}
+
+  .board-grid{
+    display:grid; grid-template-columns:repeat(4,1fr); grid-template-rows:repeat(4,1fr);
+    gap:5px; aspect-ratio:1; margin-bottom:12px;
+  }
+  .board-cell{
+    border:2px solid #e3d6fb; border-radius:10px; background:#fbf6ff;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    font-size:17px; position:relative; padding:2px; overflow:hidden;
+  }
+  .board-cell.corner{background:#efe1ff; border-color:var(--accent);}
+  .board-cell .cell-label{font-size:7.5px; font-weight:800; color:var(--text-dim); margin-top:1px; text-align:center; line-height:1.05;}
+  .board-cell.current{box-shadow:0 0 0 3px var(--gold) inset; background:#fff6df;}
+  .board-token{position:absolute; top:1px; right:2px; font-size:12px;}
+  .board-center{
+    grid-row:2/4; grid-column:2/4; border-radius:12px; padding:8px 6px;
+    background:linear-gradient(180deg,#7b3fd4,#6427b3); color:#fff;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; text-align:center;
+  }
+  .board-center .dice{font-size:26px;}
+  .board-center .rolls-left{font-size:10.5px; font-weight:800; color:#e8dcff;}
+  .board-stats-row{display:flex; justify-content:space-between; font-size:13px; font-weight:800; color:var(--accent-dark); margin-bottom:8px;}
+  .explain-box{
+    background:#fff1cf; border:2px dashed var(--gold); border-radius:14px;
+    padding:12px 14px; font-size:12.5px; color:var(--accent-dark); font-weight:700;
+    line-height:1.55; margin-bottom:12px;
+  }
+  .eq-display{
+    text-align:center; font-size:19px; font-weight:800; color:var(--accent-dark);
+    background:#fff8e8; border:2px dashed var(--gold); border-radius:18px;
+    padding:18px 10px; margin:14px 0 16px; line-height:1.8;
+  }
+  .eq-blank{
+    display:inline-flex; align-items:center; justify-content:center; min-width:32px; height:30px;
+    padding:0 6px; border-radius:8px; background:#fff; border:2px solid var(--accent);
+    color:var(--accent-dark); font-weight:800; cursor:pointer; vertical-align:middle; margin:0 2px;
+  }
+  .eq-blank.filled{background:#efe1ff;}
+  .eq-blank.correct{background:#e2f9ea; border-color:var(--green); color:#1c7a42;}
+  .eq-blank.incorrect{background:#ffe6e9; border-color:var(--red); color:#c72847;}
+  .chip-row{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-bottom:14px;}
+  .chip{
+    border:2px solid #e3d6fb; background:#fbf6ff; color:var(--accent-dark); font-weight:800;
+    font-size:14px; border-radius:12px; padding:8px 14px; cursor:pointer; transition:.12s;
+  }
+  .chip:hover:not(:disabled){border-color:var(--accent);}
+  .chip:disabled{opacity:.35; cursor:default;}
+</style>
+</head>
+<body>
+
+<div id="bg-fx">
+  <span class="bg-fly bob" style="--y:8%; --size:44px; --dur:24s; --delay:0s; --op:.85;">🧙‍♀️🧹</span>
+  <span class="bg-fly bob reverse" style="--y:18%; --size:38px; --dur:30s; --delay:-6s; --op:.7;">🤖</span>
+  <span class="bg-fly bob" style="--y:32%; --size:34px; --dur:20s; --delay:-3s; --op:.75;">🧙🧹</span>
+  <span class="bg-fly bob reverse" style="--y:48%; --size:46px; --dur:34s; --delay:-14s; --op:.65;">🤖</span>
+  <span class="bg-fly bob" style="--y:62%; --size:30px; --dur:22s; --delay:-10s; --op:.6;">🧙‍♀️🧹</span>
+  <span class="bg-fly bob reverse" style="--y:74%; --size:40px; --dur:27s; --delay:-2s; --op:.7;">🧙🧹</span>
+  <span class="bg-fly bob" style="--y:85%; --size:32px; --dur:31s; --delay:-19s; --op:.55;">🤖</span>
+  <span class="bg-fly bob reverse" style="--y:5%; --size:28px; --dur:18s; --delay:-8s; --op:.5;">🤖</span>
+</div>
+
+<div id="app">
+  <div class="topbar" id="topbar" style="display:none;">
+    <div class="stat"><span id="tb-pet">🪄</span> <span id="tb-name">—</span></div>
+    <div class="stat">Lv <b id="tb-level">1</b></div>
+    <div class="stat">XP <b id="tb-xp">0</b>/<b id="tb-xpmax">50</b></div>
+    <div class="stat">🪙 <b id="tb-gold">0</b></div>
+    <button class="topbar-gear" onclick="go('screen-settings')" aria-label="Settings">⚙️</button>
+  </div>
+
+  <!-- LAUNCH -->
+  <div class="screen active" id="screen-launch">
+    <div class="spacer"></div>
+    <div class="big-emoji">🧙‍♂️⭕✨</div>
+    <h1 class="center" style="text-align:center;">Circle Quest</h1>
+    <p class="sub center" style="text-align:center;">Welcome to the Wizard Academy of Coordinate Magic! Learn to conjure circles from given conditions — like two points as the endpoints of a diameter — and cast your way through geometric figures on the Cartesian plane.</p>
+    <div class="spacer"></div>
+    <button class="btn" onclick="go('screen-login')">Enter the Academy</button>
+  </div>
+
+  <!-- LOGIN -->
+  <div class="screen" id="screen-login">
+    <h1>Welcome, young wizard</h1>
+    <p class="sub">Tell the Academy your name to begin your training. No password needed for this prototype.</p>
+    <input type="text" id="input-name" placeholder="Your wizard name" maxlength="16">
+    <div class="err" id="err-name"></div>
+    <div class="spacer"></div>
+    <button class="btn" onclick="submitLogin()">Continue</button>
+  </div>
+
+  <!-- CREATE CHARACTER -->
+  <div class="screen" id="screen-character">
+    <h1>Choose your magic school</h1>
+    <p class="sub">Every school casts spells differently in battle. Pick the one that suits you.</p>
+    <div class="class-grid">
+      <div class="class-card" data-class="Emberwright" onclick="pickClass('Emberwright')">
+        <div class="icon">🔥</div><b>Emberwright</b><span>Bold, hits hard</span>
+      </div>
+      <div class="class-card" data-class="Starweaver" onclick="pickClass('Starweaver')">
+        <div class="icon">🔮</div><b>Starweaver</b><span>Big burst magic</span>
+      </div>
+      <div class="class-card" data-class="Tidecaller" onclick="pickClass('Tidecaller')">
+        <div class="icon">💧</div><b>Tidecaller</b><span>Swift, extra turns</span>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn" id="btn-character" disabled onclick="go('screen-pet')">Confirm school</button>
+  </div>
+
+  <!-- CHOOSE PET -->
+  <div class="screen" id="screen-pet">
+    <h1>Choose your companion</h1>
+    <p class="sub">Every wizard adventures with a familiar by their side. Pick yours.</p>
+    <div class="class-grid">
+      <div class="class-card" data-pet="Owlet" onclick="pickPet('Owlet')">
+        <div class="icon">🦉</div><b>Owlet</b><span>Wise scout</span>
+      </div>
+      <div class="class-card" data-pet="Dracling" onclick="pickPet('Dracling')">
+        <div class="icon">🐲</div><b>Dracling</b><span>Loyal & fierce</span>
+      </div>
+      <div class="class-card" data-pet="Sprite Cat" onclick="pickPet('Sprite Cat')">
+        <div class="icon">🐱</div><b>Sprite Cat</b><span>Lucky charm</span>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn" id="btn-pet" disabled onclick="go('screen-tutorial')">Confirm companion</button>
+  </div>
+
+  <!-- TUTORIAL -->
+  <div class="screen" id="screen-tutorial">
+    <h1>How spell duels work</h1>
+    <p class="sub">Every duel is a problem on circle equations and geometric figures on the Cartesian plane — distance, midpoint, circles from given conditions (center + radius, diameter endpoints, or center + a point on the circle), and where points sit relative to a circle. Solve it to cast your spell; get it wrong and the creature strikes back.</p>
+    <div class="quest-card">✨ Correct answer → your spell strikes the creature</div>
+    <div class="quest-card">💥 Wrong answer → the creature strikes you</div>
+    <div class="quest-card">🏆 Defeat the creature → earn XP and gold</div>
+    <div class="spacer"></div>
+    <button class="btn" onclick="go('screen-worldmap')">Got it, let's go</button>
+  </div>
+
+  <!-- WORLD MAP -->
+  <div class="screen" id="screen-worldmap">
+    <h1>Realm map</h1>
+    <p class="sub">Choose a region of the Academy's realm to explore.</p>
+    <div id="world-list"></div>
+    <div class="spacer"></div>
+    <button class="btn secondary" onclick="go('screen-arcade')">🎮 Visit the Arcade</button>
+  </div>
+
+  <!-- ARCADE -->
+  <div class="screen" id="screen-arcade">
+    <h1>The Arcade</h1>
+    <p class="sub">Practice mini-games. Play for extra XP and gold anytime.</p>
+    <div class="arcade-card" onclick="startCardMatch()">
+      <div class="icon">🃏</div>
+      <div class="body"><b>Card Match</b><span>Match a circle's conditions to its equation</span></div>
+    </div>
+    <div class="arcade-card" onclick="startPlotGame()">
+      <div class="icon">🎯</div>
+      <div class="body"><b>Plot the Plane</b><span>Click points, midpoints, and centers on a grid</span></div>
+    </div>
+    <div class="arcade-card" onclick="startSpeedRound()">
+      <div class="icon">⚡</div>
+      <div class="body"><b>Speed Round</b><span>Answer as many spells as you can in 30s</span></div>
+    </div>
+    <div class="arcade-card" onclick="startBoardGame()">
+      <div class="icon">🎲</div>
+      <div class="body"><b>Realm Board</b><span>Roll the dice, circle the board, collect treasure</span></div>
+    </div>
+    <div class="arcade-card" onclick="startDistanceDuel()">
+      <div class="icon">📏</div>
+      <div class="body"><b>Distance Duel</b><span>Drag the ruler out to the exact distance before time runs out</span></div>
+    </div>
+    <div class="arcade-card" onclick="startEquationBuilder()">
+      <div class="icon">🧩</div>
+      <div class="body"><b>Equation Builder</b><span>Tap the right numbers to complete a circle's equation</span></div>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn secondary" onclick="go('screen-worldmap')">Back to map</button>
+  </div>
+
+  <!-- CARD MATCH -->
+  <div class="screen" id="screen-cardmatch">
+    <h1>🃏 Card Match</h1>
+    <p class="sub" style="margin-bottom:10px;">Flip two cards. Match each circle's conditions to its equation.</p>
+    <div class="progress-line" id="cardmatch-progress">0/6 pairs · 0 tries</div>
+    <div class="memory-grid" id="cardmatch-grid"></div>
+    <div class="spacer"></div>
+    <button class="link-btn" onclick="go('screen-arcade')">Quit to Arcade</button>
+  </div>
+
+  <!-- PLOT THE PLANE -->
+  <div class="screen" id="screen-plot">
+    <h1>🎯 Plot the Plane</h1>
+    <p class="sub" id="plot-prompt" style="margin-bottom:10px;">—</p>
+    <div class="plot-wrap" id="plot-grid-wrap"></div>
+    <div class="log" id="plot-feedback">Tap the grid to plot your answer.</div>
+    <div class="progress-line" id="plot-progress">Round 1/5</div>
+    <div class="spacer"></div>
+    <button class="btn" id="plot-continue" style="display:none;" onclick="proceedPlot()">Next</button>
+    <button class="link-btn" onclick="go('screen-arcade')">Quit to Arcade</button>
+  </div>
+
+  <!-- SPEED ROUND -->
+  <div class="screen" id="screen-speedround">
+    <h1>⚡ Speed Round</h1>
+    <div class="speed-row"><span>⏱ <b id="speed-time">30</b>s</span><span>✅ <b id="speed-score">0</b></span></div>
+    <div class="problem" id="speed-problem">?</div>
+    <div class="options" id="speed-options"></div>
+    <div class="explain-box" id="speed-explain" style="display:none;"></div>
+    <button class="btn gold" id="speed-next-btn" style="display:none;" onclick="continueSpeedAfterWrong()">Next</button>
+    <div class="spacer"></div>
+    <button class="link-btn" onclick="quitSpeedRound()">Quit to Arcade</button>
+  </div>
+
+  <!-- REALM BOARD -->
+  <div class="screen" id="screen-board">
+    <h1>🎲 Realm Board</h1>
+    <p class="sub" style="margin-bottom:10px;">Roll the dice, circle the board, and see what each space holds. Land on a spell space to answer for treasure.</p>
+    <div class="board-stats-row">
+      <span>This round: <b id="board-gold">0</b> 🪙 · <b id="board-xp">0</b> XP</span>
+    </div>
+    <div id="board-grid-wrap"></div>
+    <div class="log" id="board-log">Tap Roll to begin your lap of the realm.</div>
+    <div id="board-problem-wrap"></div>
+    <div class="spacer"></div>
+    <button class="btn" id="board-roll-btn" onclick="rollDice()">🎲 Roll dice</button>
+    <button class="btn gold" id="board-claim-btn" style="display:none;" onclick="finishBoardGame()">Claim rewards</button>
+    <button class="btn secondary" id="board-continue-btn" style="display:none;" onclick="continueAfterBoardWrong()">Continue</button>
+    <button class="link-btn" onclick="go('screen-arcade')">Quit to Arcade</button>
+  </div>
+
+  <!-- DISTANCE DUEL -->
+  <div class="screen" id="screen-duel">
+    <h1>📏 Distance Duel</h1>
+    <div class="speed-row"><span>⏱ <b id="duel-time">60</b>s</span><span>✅ <b id="duel-score">0</b></span></div>
+    <p class="sub" id="duel-prompt" style="margin-bottom:10px;">—</p>
+    <div class="plot-wrap" id="duel-grid-wrap"></div>
+    <div class="log" id="duel-feedback">Drag the ruler handle to measure the distance.</div>
+    <div class="spacer"></div>
+    <button class="link-btn" onclick="quitDuel()">Quit to Arcade</button>
+  </div>
+
+  <!-- EQUATION BUILDER -->
+  <div class="screen" id="screen-builder">
+    <h1>🧩 Equation Builder</h1>
+    <p class="sub" id="builder-prompt" style="margin-bottom:10px;">—</p>
+    <div id="builder-eq-wrap"></div>
+    <div class="chip-row" id="builder-chips"></div>
+    <div class="log" id="builder-feedback"></div>
+    <div class="explain-box" id="builder-explain" style="display:none;"></div>
+    <div class="progress-line" id="builder-progress">Round 1/5</div>
+    <div class="spacer"></div>
+    <button class="btn gold" id="builder-check-btn" style="display:none;" onclick="checkBuilderAnswer()">Check</button>
+    <button class="btn" id="builder-continue-btn" style="display:none;" onclick="proceedBuilder()">Next</button>
+    <button class="link-btn" onclick="quitBuilder()">Quit to Arcade</button>
+  </div>
+
+  <!-- ARCADE REWARDS -->
+  <div class="screen" id="screen-arcade-rewards">
+    <div class="big-emoji">🎉✨</div>
+    <h1 class="center" style="text-align:center;">Nice work!</h1>
+    <p class="sub center" style="text-align:center;" id="arcade-reward-text">—</p>
+    <div class="reward-row"><span>Experience gained</span><b id="arcade-reward-xp">+0 XP</b></div>
+    <div class="reward-row"><span>Gold found</span><b id="arcade-reward-gold">+0 🪙</b></div>
+    <div class="spacer"></div>
+    <button class="btn" onclick="go('screen-arcade')">Back to Arcade</button>
+  </div>
+
+  <!-- ACCEPT QUEST -->
+  <div class="screen" id="screen-quest">
+    <h1>Quest offered</h1>
+    <div class="quest-card">
+      <h2 id="quest-title">—</h2>
+      <p class="sub" id="quest-desc" style="margin-bottom:0;">—</p>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn secondary" style="margin-bottom:10px;" onclick="go('screen-worldmap')">Not now</button>
+    <button class="btn" onclick="go('screen-explore')">Accept quest</button>
+  </div>
+
+  <!-- EXPLORE -->
+  <div class="screen" id="screen-explore">
+    <div class="spacer"></div>
+    <div class="big-emoji" id="explore-emoji">🧭</div>
+    <h2 class="center" style="text-align:center;" id="explore-text">You and your familiar venture into the area...</h2>
+    <p class="sub center" style="text-align:center;">A creature stirs ahead.</p>
+    <div class="spacer"></div>
+    <button class="btn" onclick="startEncounter()">Continue</button>
+  </div>
+
+  <!-- BATTLE -->
+  <div class="screen" id="screen-battle">
+    <h1>Spell duel</h1>
+    <div class="hpbar-row">
+      <div class="name" id="battle-player-name">You</div>
+      <div class="hpbar"><div class="fill" id="hp-player" style="width:100%"></div></div>
+    </div>
+    <div class="hpbar-row">
+      <div class="name" id="battle-enemy-name">Enemy</div>
+      <div class="hpbar enemy"><div class="fill" id="hp-enemy" style="width:100%"></div></div>
+    </div>
+    <div class="log" id="battle-log">The duel begins!</div>
+    <div class="problem" id="battle-problem">?</div>
+    <div class="options" id="battle-options"></div>
+    <div class="explain-box" id="battle-explain" style="display:none;"></div>
+    <div class="spacer"></div>
+    <button class="btn secondary" id="battle-continue" style="display:none;" onclick="proceedAfterAnswer()">Continue</button>
+  </div>
+
+  <!-- REWARDS -->
+  <div class="screen" id="screen-rewards">
+    <div class="big-emoji">🏆✨</div>
+    <h1 class="center" style="text-align:center;">Victory!</h1>
+    <p class="sub center" style="text-align:center;">Your spell was true — the creature is defeated.</p>
+    <div class="reward-row"><span>Experience gained</span><b id="reward-xp">+0 XP</b></div>
+    <div class="reward-row"><span>Gold found</span><b id="reward-gold">+0 🪙</b></div>
+    <div class="spacer"></div>
+    <button class="btn" onclick="finishRewards()">Continue</button>
+  </div>
+
+  <!-- LEVEL UP -->
+  <div class="screen" id="screen-levelup">
+    <div class="spacer"></div>
+    <div class="big-emoji">🌟🪄</div>
+    <h1 class="center" style="text-align:center;">Level up!</h1>
+    <p class="sub center" style="text-align:center;" id="levelup-text">You reached level 2.</p>
+    <div class="spacer"></div>
+    <button class="btn gold" onclick="showUnlock()">Nice!</button>
+  </div>
+
+  <!-- UNLOCK NEXT WORLD -->
+  <div class="screen" id="screen-unlock">
+    <div class="spacer"></div>
+    <div class="big-emoji" id="unlock-emoji">🗺️✨</div>
+    <h1 class="center" style="text-align:center;" id="unlock-title">New region unlocked</h1>
+    <p class="sub center" style="text-align:center;" id="unlock-text">A new region of the realm is now open.</p>
+    <div class="spacer"></div>
+    <button class="btn" onclick="backToMap()">Back to realm map</button>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="screen" id="screen-settings">
+    <h1>Settings</h1>
+    <p class="sub">Tweak how the Academy looks and manage your save.</p>
+
+    <div class="settings-row">
+      <div>
+        <div class="label">🧙‍♀️🤖 Background animation</div>
+        <div class="desc">Floating witches &amp; robots drifting behind the app.</div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="setting-bgfx" checked onchange="toggleBgFx(this.checked)">
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="settings-row" style="flex-direction:column; align-items:stretch; gap:10px;">
+      <div>
+        <div class="label">🎚️ Difficulty</div>
+        <div class="desc">Changes number ranges and timers in quests and mini-games.</div>
+      </div>
+      <div class="diff-row" id="diff-row">
+        <button class="diff-btn" data-diff="easy" onclick="setDifficulty('easy')">Easy</button>
+        <button class="diff-btn" data-diff="normal" onclick="setDifficulty('normal')">Normal</button>
+        <button class="diff-btn" data-diff="hard" onclick="setDifficulty('hard')">Hard</button>
+      </div>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div class="danger-zone" id="reset-panel">
+      <div class="label">⚠️ Reset progress</div>
+      <div class="desc">Erases your level, XP, gold, and unlocked regions, and takes you back to character creation. This can't be undone.</div>
+      <button class="btn danger" id="reset-btn" onclick="confirmResetProgress()">Reset progress</button>
+      <div id="reset-confirm-row" style="display:none; margin-top:10px; flex-direction:column; gap:8px;">
+        <p class="sub" style="margin:0 0 4px; color:#a5223a; font-weight:700;">Are you sure? This can't be undone.</p>
+        <button class="btn danger" onclick="doResetProgress()">Yes, erase everything</button>
+        <button class="btn secondary" onclick="cancelResetProgress()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROFILE -->
+  <div class="screen" id="screen-profile">
+    <h1>Your wizard</h1>
+    <p class="sub">Your progress through the Academy so far.</p>
+    <div class="quest-card" style="display:flex; align-items:center; gap:14px;">
+      <div style="font-size:38px;" id="profile-class-icon">🔥</div>
+      <div>
+        <b id="profile-name" style="display:block; font-size:16px; color:var(--accent-dark);">—</b>
+        <span id="profile-class-tag" style="font-size:12px; color:var(--text-dim); font-weight:700;">—</span>
+      </div>
+    </div>
+    <div class="hpbar-row" style="margin-top:18px;">
+      <div class="name">Level <span id="profile-level">1</span></div>
+      <div class="hpbar"><div class="fill" id="profile-xp-fill" style="width:0%"></div></div>
+    </div>
+    <p class="sub" id="profile-xp-text" style="margin-top:2px;">0 / 0 XP</p>
+    <div class="reward-row"><span>🪙 Gold</span><b id="profile-gold">0</b></div>
+    <div class="reward-row"><span id="profile-pet-label">🐾 Familiar</span><b id="profile-pet">—</b></div>
+    <div class="reward-row"><span>🗺️ Regions unlocked</span><b id="profile-worlds">0</b></div>
+    <div class="spacer"></div>
+  </div>
+</div>
+
+<div class="bottomnav" id="bottomnav">
+  <button class="navtab" id="nav-worldmap" onclick="go('screen-worldmap')">
+    <span class="navicon">🗺️</span>Map
+  </button>
+  <button class="navtab" id="nav-arcade" onclick="go('screen-arcade')">
+    <span class="navicon">🎮</span>Arcade
+  </button>
+  <button class="navtab" id="nav-profile" onclick="go('screen-profile')">
+    <span class="navicon">🧙</span>Profile
+  </button>
+  <button class="navtab" id="nav-settings" onclick="go('screen-settings')">
+    <span class="navicon">⚙️</span>Settings
+  </button>
+</div>
+
+<script>
+// ---------- state ----------
+const state = {
+  name: '', charClass: '', petName: '', petEmoji: '🪄', level: 1, xp: 0, xpMax: 50, gold: 0,
+  currentWorld: 0, playerHp: 100, playerHpMax: 100, enemyHp: 0, enemyHpMax: 0,
+  enemyName: '', pendingXp: 0, pendingGold: 0, leveledUp: false, worldsUnlocked: 1, difficulty: 'normal'
+};
+const DEFAULT_STATE = JSON.parse(JSON.stringify(state));
+
+const PET_EMOJI = { 'Owlet': '🦉', 'Dracling': '🐲', 'Sprite Cat': '🐱' };
+const CLASS_INFO = {
+  'Emberwright': { icon: '🔥', tagline: 'Bold, hits hard' },
+  'Starweaver': { icon: '🔮', tagline: 'Big burst magic' },
+  'Tidecaller': { icon: '💧', tagline: 'Swift, extra turns' },
+};
+
+// Topic: Number and Algebra — (1) find the equation of a circle from given
+// conditions, e.g. given two points as the endpoints of a diameter, and
+// (2) solve problems involving geometric figures on the Cartesian plane.
+// Worlds 1-3 build toward skill (1); World 4 drills skill (2).
+const WORLDS = [
+  { name: 'Whispering Woods', emoji: '🌲', desc: 'Distance and midpoint — the tools behind every circle spell.', quest: 'Chart a path through the enchanted woods', type: 'foundations' },
+  { name: 'Sunken Ruins', emoji: '🏛️', desc: 'Conjure the equation of a circle from a given center and radius.', quest: 'Seal the ruined chamber', type: 'circle-cr' },
+  { name: 'Ember Peaks', emoji: '🌋', desc: 'Conjure a circle from given conditions: two points as the endpoints of a diameter.', quest: 'Calm the mountain spirits', type: 'circle-diameter' },
+  { name: 'Frost Citadel', emoji: '❄️', desc: 'Solve problems involving geometric figures on the Cartesian plane.', quest: 'Break the ice seal', type: 'position' },
+  { name: 'Starlit Spire', emoji: '🌌', desc: 'Conjure a circle from its center and a point it passes through.', quest: 'Relight the fallen stars', type: 'circle-point' },
+  { name: 'Shattered Sanctum', emoji: '🏰', desc: 'A trial that mixes every spell you have learned so far.', quest: "Face the Sanctum's trial", type: 'mixed' },
+];
+
+function go(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.getElementById('topbar').style.display = (id === 'screen-launch' || id === 'screen-login') ? 'none' : 'flex';
+  const HUB_SCREENS = { 'screen-worldmap': 'nav-worldmap', 'screen-arcade': 'nav-arcade', 'screen-profile': 'nav-profile', 'screen-settings': 'nav-settings' };
+  const nav = document.getElementById('bottomnav');
+  if(HUB_SCREENS[id]){
+    nav.classList.add('show');
+    document.querySelectorAll('.navtab').forEach(t => t.classList.toggle('active', t.id === HUB_SCREENS[id]));
+  } else {
+    nav.classList.remove('show');
+  }
+  if(id === 'screen-profile') renderProfile();
+  if(id === 'screen-settings') renderDifficultyButtons();
+  updateTopbar();
+}
+
+function updateTopbar(){
+  document.getElementById('tb-name').textContent = state.name || '—';
+  document.getElementById('tb-pet').textContent = state.petEmoji;
+  document.getElementById('tb-level').textContent = state.level;
+  document.getElementById('tb-xp').textContent = state.xp;
+  document.getElementById('tb-xpmax').textContent = state.xpMax;
+  document.getElementById('tb-gold').textContent = state.gold;
+}
+
+function renderProfile(){
+  const info = CLASS_INFO[state.charClass] || { icon: '🪄', tagline: '—' };
+  document.getElementById('profile-class-icon').textContent = info.icon;
+  document.getElementById('profile-name').textContent = state.name || '—';
+  document.getElementById('profile-class-tag').textContent = `${state.charClass || '—'} · ${info.tagline}`;
+  document.getElementById('profile-level').textContent = state.level;
+  const pct = state.xpMax ? Math.min(100, Math.round((state.xp / state.xpMax) * 100)) : 0;
+  document.getElementById('profile-xp-fill').style.width = pct + '%';
+  document.getElementById('profile-xp-text').textContent = `${state.xp} / ${state.xpMax} XP`;
+  document.getElementById('profile-gold').textContent = state.gold;
+  document.getElementById('profile-pet').textContent = `${state.petEmoji || ''} ${state.petName || '—'}`;
+  document.getElementById('profile-worlds').textContent = `${state.worldsUnlocked} / ${WORLDS.length}`;
+}
+
+// ---------- settings ----------
+function toggleBgFx(enabled){
+  const bgFx = document.getElementById('bg-fx');
+  if(bgFx) bgFx.style.display = enabled ? '' : 'none';
+}
+
+function setDifficulty(level){
+  state.difficulty = level;
+  renderDifficultyButtons();
+}
+
+function renderDifficultyButtons(){
+  document.querySelectorAll('.diff-btn').forEach(b => b.classList.toggle('active', b.dataset.diff === state.difficulty));
+}
+
+function confirmResetProgress(){
+  document.getElementById('reset-btn').style.display = 'none';
+  document.getElementById('reset-confirm-row').style.display = 'flex';
+}
+
+function cancelResetProgress(){
+  document.getElementById('reset-btn').style.display = 'block';
+  document.getElementById('reset-confirm-row').style.display = 'none';
+}
+
+function doResetProgress(){
+  Object.assign(state, JSON.parse(JSON.stringify(DEFAULT_STATE)));
+  document.querySelectorAll('#screen-character .class-card, #screen-pet .class-card').forEach(c => c.classList.remove('selected'));
+  const charBtn = document.getElementById('btn-character'); if(charBtn) charBtn.disabled = true;
+  const petBtn = document.getElementById('btn-pet'); if(petBtn) petBtn.disabled = true;
+  const nameInput = document.getElementById('input-name'); if(nameInput) nameInput.value = '';
+  cancelResetProgress();
+  go('screen-login');
+}
+
+// ---------- login ----------
+function submitLogin(){
+  const val = document.getElementById('input-name').value.trim();
+  if(!val){ document.getElementById('err-name').textContent = 'Enter a name to continue.'; return; }
+  state.name = val;
+  document.getElementById('err-name').textContent = '';
+  go('screen-character');
+}
+
+// ---------- character ----------
+function pickClass(cls){
+  state.charClass = cls;
+  document.querySelectorAll('#screen-character .class-card').forEach(c => c.classList.toggle('selected', c.dataset.class === cls));
+  document.getElementById('btn-character').disabled = false;
+}
+
+// ---------- pet ----------
+function pickPet(pet){
+  state.petName = pet;
+  state.petEmoji = PET_EMOJI[pet] || '🪄';
+  document.querySelectorAll('#screen-pet .class-card').forEach(c => c.classList.toggle('selected', c.dataset.pet === pet));
+  document.getElementById('btn-pet').disabled = false;
+}
+
+// ---------- world map ----------
+function renderWorldMap(){
+  const list = document.getElementById('world-list');
+  list.innerHTML = '';
+  WORLDS.forEach((w, i) => {
+    const locked = i >= state.worldsUnlocked;
+    const card = document.createElement('div');
+    card.className = 'world-card' + (locked ? ' locked' : '');
+    card.innerHTML = `<div>${w.emoji} <b>${w.name}</b><div style="font-size:12px;color:var(--text-dim);margin-top:2px;">${w.desc}</div></div>
+      <span class="pill">${locked ? 'Locked' : 'Enter'}</span>`;
+    if(!locked) card.onclick = () => { state.currentWorld = i; showQuest(i); };
+    list.appendChild(card);
+  });
+}
+
+function showQuest(i){
+  const w = WORLDS[i];
+  document.getElementById('quest-title').textContent = w.quest;
+  document.getElementById('quest-desc').textContent = `Venture into ${w.name} with your familiar and overcome what awaits.`;
+  go('screen-quest');
+}
+
+function startEncounter(){
+  const w = WORLDS[state.currentWorld];
+  state.enemyName = w.name.split(' ')[0] + ' spirit';
+  state.enemyHpMax = 30 + state.level * 10;
+  state.enemyHp = state.enemyHpMax;
+  state.playerHp = state.playerHpMax;
+  document.getElementById('battle-player-name').textContent = state.name;
+  document.getElementById('battle-enemy-name').textContent = state.enemyName;
+  document.getElementById('battle-log').textContent = 'The battle begins!';
+  updateHpBars();
+  nextBattleProblem();
+  go('screen-battle');
+}
+
+// ---------- math: coordinate geometry & circles ----------
+let currentProblem = null;
+
+function randInt(min, max){ return Math.floor(Math.random() * (max - min + 1)) + min; }
+function shuffle(arr){ for(let i = arr.length - 1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; } return arr; }
+
+function fmtTerm(varName, c){
+  if(c === 0) return `${varName}\u00B2`;
+  return `(${varName} ${c > 0 ? '-' : '+'} ${Math.abs(c)})\u00B2`;
+}
+function fmtCircle(h, k, r2){
+  return `${fmtTerm('x', h)} + ${fmtTerm('y', k)} = ${r2}`;
+}
+function fmtPoint(x, y){ return `(${x}, ${y})`; }
+
+const TRIPLES = [[3,4,5],[6,8,10],[5,12,13],[8,15,17]];
+
+const DIFFICULTY = {
+  easy:   { label: 'Easy',   rangeMult: 0.6, timeMult: 1.35, roundsDelta: -1, tripleMax: 1 },
+  normal: { label: 'Normal', rangeMult: 1,   timeMult: 1,    roundsDelta: 0,  tripleMax: 2 },
+  hard:   { label: 'Hard',   rangeMult: 1.3, timeMult: 0.7,  roundsDelta: 1,  tripleMax: 4 },
+};
+function diffCfg(){ return DIFFICULTY[state.difficulty] || DIFFICULTY.normal; }
+function diffRange(base){ return Math.max(3, Math.round(base * diffCfg().rangeMult)); }
+function diffTriples(){ return TRIPLES.slice(0, diffCfg().tripleMax); }
+
+function genFoundations(){
+  const kind = Math.random() < 0.5 ? 'distance' : 'midpoint';
+  const range = diffRange(8);
+  const x1 = randInt(-range,range), y1 = randInt(-range,range);
+  if(kind === 'distance'){
+    const pool = diffTriples();
+    const t = pool[randInt(0, pool.length-1)];
+    const sx = Math.random() < 0.5 ? 1 : -1, sy = Math.random() < 0.5 ? 1 : -1;
+    const swap = Math.random() < 0.5;
+    const dx = (swap ? t[1] : t[0]) * sx, dy = (swap ? t[0] : t[1]) * sy;
+    const x2 = x1 + dx, y2 = y1 + dy;
+    const correct = t[2];
+    const options = shuffle([
+      { text: `${correct} units`, correct: true },
+      { text: `${t[0] + t[1]} units`, correct: false, mistake: `You added the two legs (${t[0]} + ${t[1]}) directly — that's not how distance works.` },
+      { text: `${correct + 2} units`, correct: false, mistake: `Close, but the squaring/square-root steps went slightly off.` },
+      { text: `${Math.abs(dx) + Math.abs(dy)} units`, correct: false, mistake: `That's |Δx| + |Δy| (a "taxicab" path), not the straight-line distance.` },
+    ]);
+    return {
+      prompt: `Find the distance between A${fmtPoint(x1,y1)} and B${fmtPoint(x2,y2)}.`,
+      options,
+      explanation: `Use the distance formula: d = √((x₂-x₁)² + (y₂-y₁)²). Here Δx = ${dx}, Δy = ${dy}, so d = √(${dx}² + ${dy}²) = ${correct}.`
+    };
+  } else {
+    let x2 = randInt(-range,range), y2 = randInt(-range,range);
+    if((x1+x2) % 2 !== 0) x2 += 1;
+    if((y1+y2) % 2 !== 0) y2 += 1;
+    const mx = (x1+x2)/2, my = (y1+y2)/2;
+    const options = shuffle([
+      { text: fmtPoint(mx,my), correct: true },
+      { text: fmtPoint(x1+x2, y1+y2), correct: false, mistake: `You added the coordinates but forgot to divide by 2.` },
+      { text: fmtPoint(mx, -my), correct: false, mistake: `The x-coordinate is right, but the sign on the y-coordinate got flipped.` },
+      { text: fmtPoint(my, mx), correct: false, mistake: `The x and y coordinates got swapped.` },
+    ]);
+    return {
+      prompt: `Find the midpoint of the segment joining A${fmtPoint(x1,y1)} and B${fmtPoint(x2,y2)}.`,
+      options,
+      explanation: `Use the midpoint formula: M = ((x₁+x₂)/2, (y₁+y₂)/2) = ((${x1}+${x2})/2, (${y1}+${y2})/2) = (${mx}, ${my}).`
+    };
+  }
+}
+
+function genCircleCR(){
+  const range = diffRange(6), rMax = diffRange(9);
+  const h = randInt(-range,range), k = randInt(-range,range), r = randInt(2,Math.max(3,rMax));
+  const r2 = r*r;
+  const options = shuffle([
+    { text: fmtCircle(h,k,r2), correct: true },
+    { text: fmtCircle(h,k,r), correct: false, mistake: `The right-hand side should be r² (= ${r2}), not r (= ${r}) itself.` },
+    { text: fmtCircle(-h,-k,r2), correct: false, mistake: `The signs of h and k got flipped — it should use h = ${h} and k = ${k} exactly as given.` },
+    { text: fmtCircle(k,h,r2), correct: false, mistake: `h and k were swapped — h pairs with x and k pairs with y.` },
+  ]);
+  return {
+    prompt: `A circle has center ${fmtPoint(h,k)} and radius ${r}. Which is its equation?`,
+    options,
+    explanation: `Circle equation: (x-h)² + (y-k)² = r². Center (h,k) = (${h}, ${k}) and radius ${r}, so r² = ${r2}.`
+  };
+}
+
+function genCircleDiameter(){
+  const range = diffRange(6);
+  const x1 = randInt(-range,range), y1 = randInt(-range,range);
+  const dx = randInt(-range,range)*2, dy = randInt(-range,range)*2;
+  const x2 = x1+dx, y2 = y1+dy;
+  const h = (x1+x2)/2, k = (y1+y2)/2;
+  const dist2 = dx*dx + dy*dy;
+  const r2 = dist2/4;
+  const options = shuffle([
+    { text: fmtCircle(h,k,r2), correct: true },
+    { text: fmtCircle(h,k,dist2), correct: false, mistake: `That uses the full distance² (${dist2}) — the radius is half the diameter, so r² should be ${dist2}/4 = ${r2}.` },
+    { text: fmtCircle(x1,y1,r2), correct: false, mistake: `Point A was used as the center, but the center should be the midpoint of A and B.` },
+    { text: fmtCircle(k,h,r2), correct: false, mistake: `h and k were swapped in the center coordinates.` },
+  ]);
+  return {
+    prompt: `A${fmtPoint(x1,y1)} and B${fmtPoint(x2,y2)} are endpoints of a diameter. Which is the circle's equation?`,
+    options,
+    explanation: `First find the midpoint of AB — that's the center (h,k) = (${h}, ${k}). Then r² = distance²/4 = ${dist2}/4 = ${r2}.`
+  };
+}
+
+function genPosition(){
+  const range = diffRange(5), rMax = diffRange(8);
+  const h = randInt(-range,range), k = randInt(-range,range), r = randInt(3,Math.max(4,rMax));
+  const r2 = r*r;
+  const roll = Math.random();
+  let px, py, answer;
+  if(roll < 0.34){
+    px = h + r; py = k; answer = 'On the circle';
+  } else if(roll < 0.67){
+    px = h + randInt(0, r-2); py = k; answer = 'Inside the circle';
+  } else {
+    px = h + r + randInt(1,4); py = k; answer = 'Outside the circle';
+  }
+  const options = shuffle([
+    { text: 'Inside the circle', correct: answer === 'Inside the circle' },
+    { text: 'On the circle', correct: answer === 'On the circle' },
+    { text: 'Outside the circle', correct: answer === 'Outside the circle' },
+  ]);
+  const distFromCenter = Math.abs(px - h);
+  return {
+    prompt: `Circle: ${fmtCircle(h,k,r2)}. Where does point ${fmtPoint(px,py)} lie?`,
+    options,
+    explanation: `Compare the point's distance from the center to the radius. Distance from (${h}, ${k}) to (${px}, ${py}) is ${distFromCenter}, and r = ${r}. Since ${distFromCenter} ${distFromCenter < r ? '<' : distFromCenter === r ? '=' : '>'} ${r}, the point is ${answer.toLowerCase()}.`
+  };
+}
+
+function genCirclePoint(){
+  const range = diffRange(6);
+  const h = randInt(-range,range), k = randInt(-range,range);
+  const pool = diffTriples();
+  const t = pool[randInt(0, pool.length-1)];
+  const sx = Math.random() < 0.5 ? 1 : -1, sy = Math.random() < 0.5 ? 1 : -1;
+  const swap = Math.random() < 0.5;
+  const dx = (swap ? t[1] : t[0]) * sx, dy = (swap ? t[0] : t[1]) * sy;
+  const px = h + dx, py = k + dy;
+  const r2 = t[2] * t[2];
+  const options = shuffle([
+    { text: fmtCircle(h,k,r2), correct: true },
+    { text: fmtCircle(h,k,t[2]), correct: false, mistake: `The right-hand side needs to be r² (= ${r2}), not just r (= ${t[2]}).` },
+    { text: fmtCircle(px,py,r2), correct: false, mistake: `Point P was used as the center, but the center is the point given directly — (${h}, ${k}).` },
+    { text: fmtCircle(h,k,dx*dx), correct: false, mistake: `Only Δx² (= ${dx*dx}) was used — r² needs both Δx² and Δy²: ${dx}² + ${dy}² = ${r2}.` },
+  ]);
+  return {
+    prompt: `A circle is centered at ${fmtPoint(h,k)} and passes through point P${fmtPoint(px,py)}. Which is its equation?`,
+    options,
+    explanation: `The radius is the distance from the center to any point on the circle. r² = (${dx})² + (${dy})² = ${r2}, so the equation is ${fmtCircle(h,k,r2)}.`
+  };
+}
+
+function genMixed(){
+  const gens = [genFoundations, genCircleCR, genCircleDiameter, genPosition, genCirclePoint];
+  return gens[randInt(0, gens.length-1)]();
+}
+
+function genProblem(worldIndex){
+  const type = WORLDS[worldIndex].type;
+  if(type === 'foundations') return genFoundations();
+  if(type === 'circle-cr') return genCircleCR();
+  if(type === 'circle-diameter') return genCircleDiameter();
+  if(type === 'position') return genPosition();
+  if(type === 'circle-point') return genCirclePoint();
+  return genMixed();
+}
+
+// Builds a "why you went wrong" message: the specific mistake behind the
+// chosen wrong option (if we have one), plus the correct method/answer.
+function getMistakeText(problem, chosenOption){
+  let text = '';
+  if(chosenOption && chosenOption.mistake) text += chosenOption.mistake + ' ';
+  text += (problem && problem.explanation) ? problem.explanation : '';
+  return text.trim();
+}
+
+function nextBattleProblem(){
+  currentProblem = genProblem(state.currentWorld);
+  document.getElementById('battle-problem').textContent = currentProblem.prompt;
+  const box = document.getElementById('battle-options');
+  box.innerHTML = '';
+  currentProblem.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.textContent = opt.text;
+    btn.onclick = () => battleAnswer(i, btn);
+    box.appendChild(btn);
+  });
+  document.getElementById('battle-continue').style.display = 'none';
+  document.getElementById('battle-explain').style.display = 'none';
+}
+
+function updateHpBars(){
+  document.getElementById('hp-player').style.width = Math.max(0, state.playerHp / state.playerHpMax * 100) + '%';
+  document.getElementById('hp-enemy').style.width = Math.max(0, state.enemyHp / state.enemyHpMax * 100) + '%';
+}
+
+let battleOver = false;
+
+function battleAnswer(index, btnEl){
+  const buttons = document.querySelectorAll('#battle-options .option-btn');
+  buttons.forEach(b => b.disabled = true);
+  const log = document.getElementById('battle-log');
+  const chosen = currentProblem.options[index];
+
+  if(chosen.correct){
+    btnEl.classList.add('correct');
+    const dmg = 14 + Math.floor(Math.random() * 8);
+    state.enemyHp -= dmg;
+    log.textContent = `✨ Spell cast true! ${state.enemyName} takes ${dmg} damage.`;
+  } else {
+    btnEl.classList.add('incorrect');
+    buttons.forEach((b,i) => { if(currentProblem.options[i].correct) b.classList.add('correct'); });
+    const dmg = 8 + Math.floor(Math.random() * 6);
+    state.playerHp -= dmg;
+    log.textContent = `💥 Your spell fizzles. ${state.enemyName} strikes you for ${dmg}.`;
+    const explainBox = document.getElementById('battle-explain');
+    explainBox.textContent = '💡 ' + getMistakeText(currentProblem, chosen);
+    explainBox.style.display = 'block';
+  }
+  updateHpBars();
+  document.getElementById('battle-continue').style.display = 'block';
+  battleOver = (state.enemyHp <= 0);
+}
+
+function proceedAfterAnswer(){
+  if(state.enemyHp <= 0){
+    winBattle();
+    return;
+  }
+  if(state.playerHp <= 0){
+    state.playerHp = Math.floor(state.playerHpMax * 0.3);
+    document.getElementById('battle-log').textContent = `You and ${state.petName || 'your familiar'} retreat and recover.`;
+    updateHpBars();
+  }
+  nextBattleProblem();
+}
+
+function winBattle(){
+  state.pendingXp = 20 + state.level * 5;
+  state.pendingGold = 10 + Math.floor(Math.random() * 15);
+  document.getElementById('reward-xp').textContent = `+${state.pendingXp} XP`;
+  document.getElementById('reward-gold').textContent = `+${state.pendingGold} 🪙`;
+  go('screen-rewards');
+}
+
+// ---------- rewards / level up ----------
+function finishRewards(){
+  state.xp += state.pendingXp;
+  state.gold += state.pendingGold;
+  state.leveledUp = false;
+  while(state.xp >= state.xpMax){
+    state.xp -= state.xpMax;
+    state.level += 1;
+    state.xpMax = Math.floor(state.xpMax * 1.3);
+    state.playerHpMax += 15;
+    state.leveledUp = true;
+  }
+  updateTopbar();
+  if(state.leveledUp){
+    document.getElementById('levelup-text').textContent = `You reached level ${state.level}. Max HP increased.`;
+    go('screen-levelup');
+  } else {
+    showUnlock();
+  }
+}
+
+// ---------- unlock next world ----------
+function showUnlock(){
+  const idx = state.currentWorld;
+  const isLast = idx >= WORLDS.length - 1;
+  if(!isLast && state.worldsUnlocked <= idx + 1){
+    state.worldsUnlocked = idx + 2;
+    const next = WORLDS[idx + 1];
+    document.getElementById('unlock-emoji').textContent = next.emoji;
+    document.getElementById('unlock-title').textContent = `${next.name} unlocked!`;
+    document.getElementById('unlock-text').textContent = next.desc;
+  } else {
+    document.getElementById('unlock-emoji').textContent = '🏅';
+    document.getElementById('unlock-title').textContent = 'Quest complete';
+    document.getElementById('unlock-text').textContent = 'Return to the map to continue your journey.';
+  }
+  go('screen-unlock');
+}
+
+function backToMap(){
+  renderWorldMap();
+  go('screen-worldmap');
+}
+
+// ---------- arcade: shared rewards ----------
+function awardArcadeRewards(xp, gold, message){
+  state.xp += xp; state.gold += gold;
+  let leveledUp = false;
+  while(state.xp >= state.xpMax){
+    state.xp -= state.xpMax;
+    state.level += 1;
+    state.xpMax = Math.floor(state.xpMax * 1.3);
+    state.playerHpMax += 15;
+    leveledUp = true;
+  }
+  updateTopbar();
+  document.getElementById('arcade-reward-text').textContent = message + (leveledUp ? ` You reached level ${state.level}!` : '');
+  document.getElementById('arcade-reward-xp').textContent = `+${xp} XP`;
+  document.getElementById('arcade-reward-gold').textContent = `+${gold} 🪙`;
+  go('screen-arcade-rewards');
+}
+
+// ---------- arcade: card match ----------
+let cardState = null;
+
+function genCardPairs(n){
+  const pairs = [];
+  const range = diffRange(6);
+  for(let i = 0; i < n; i++){
+    if(Math.random() < 0.5){
+      const rMax = diffRange(9);
+      const h = randInt(-range,range), k = randInt(-range,range), r = randInt(2,Math.max(3,rMax));
+      pairs.push({ id: 'p'+i, a: `Center ${fmtPoint(h,k)}, r = ${r}`, b: fmtCircle(h,k,r*r) });
+    } else {
+      const x1 = randInt(-range,range), y1 = randInt(-range,range);
+      const dx = randInt(-range,range)*2, dy = randInt(-range,range)*2;
+      const x2 = x1+dx, y2 = y1+dy;
+      const hh = (x1+x2)/2, kk = (y1+y2)/2;
+      const r2 = (dx*dx + dy*dy)/4;
+      pairs.push({ id: 'p'+i, a: `Diameter: A${fmtPoint(x1,y1)}, B${fmtPoint(x2,y2)}`, b: fmtCircle(hh,kk,r2) });
+    }
+  }
+  return pairs;
+}
+
+function startCardMatch(){
+  const pairs = genCardPairs(6);
+  const deck = [];
+  pairs.forEach(p => { deck.push({ id: p.id, text: p.a }); deck.push({ id: p.id, text: p.b }); });
+  shuffle(deck);
+  cardState = {
+    cards: deck.map(c => ({ ...c, flipped: false, matched: false })),
+    flippedIdx: [], matchedCount: 0, tries: 0, pairsTotal: pairs.length, busy: false
+  };
+  renderCardMatch();
+  go('screen-cardmatch');
+}
+
+function renderCardMatch(){
+  const grid = document.getElementById('cardmatch-grid');
+  grid.innerHTML = '';
+  cardState.cards.forEach((c, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'memory-card' + (c.matched ? ' matched' : '') + (c.flipped ? ' flipped' : '');
+    btn.textContent = (c.flipped || c.matched) ? c.text : '❓';
+    btn.disabled = c.matched;
+    btn.onclick = () => flipCard(i);
+    grid.appendChild(btn);
+  });
+  document.getElementById('cardmatch-progress').textContent = `${cardState.matchedCount}/${cardState.pairsTotal} pairs · ${cardState.tries} tries`;
+}
+
+function flipCard(i){
+  if(cardState.busy) return;
+  const c = cardState.cards[i];
+  if(c.flipped || c.matched || cardState.flippedIdx.length >= 2) return;
+  c.flipped = true;
+  cardState.flippedIdx.push(i);
+  renderCardMatch();
+  if(cardState.flippedIdx.length === 2){
+    cardState.tries++;
+    cardState.busy = true;
+    const [i1, i2] = cardState.flippedIdx;
+    const c1 = cardState.cards[i1], c2 = cardState.cards[i2];
+    if(c1.id === c2.id){
+      c1.matched = true; c2.matched = true;
+      cardState.matchedCount++;
+      cardState.flippedIdx = [];
+      cardState.busy = false;
+      renderCardMatch();
+      if(cardState.matchedCount === cardState.pairsTotal){
+        const xp = 15 + cardState.pairsTotal * 3;
+        const gold = Math.max(5, 30 - cardState.tries);
+        awardArcadeRewards(xp, gold, `Matched all ${cardState.pairsTotal} pairs in ${cardState.tries} tries!`);
+      }
+    } else {
+      setTimeout(() => {
+        c1.flipped = false; c2.flipped = false;
+        cardState.flippedIdx = [];
+        cardState.busy = false;
+        renderCardMatch();
+      }, 800);
+    }
+  }
+}
+
+// ---------- arcade: plot the plane ----------
+const GRID_RANGE = 8, GRID_PX = 300;
+function gScale(){ return (GRID_PX/2) / GRID_RANGE; }
+function gx(v){ return GRID_PX/2 + v * gScale(); }
+function gy(v){ return GRID_PX/2 - v * gScale(); }
+
+function buildGridSvg(markers, circles){
+  let lines = '';
+  for(let i = -GRID_RANGE; i <= GRID_RANGE; i++){
+    const axis = i === 0;
+    lines += `<line x1="${gx(i)}" y1="0" x2="${gx(i)}" y2="${GRID_PX}" stroke="${axis?'#6f2dbd':'#efe6fb'}" stroke-width="${axis?2:1}"/>`;
+    lines += `<line x1="0" y1="${gy(i)}" x2="${GRID_PX}" y2="${gy(i)}" stroke="${axis?'#6f2dbd':'#efe6fb'}" stroke-width="${axis?2:1}"/>`;
+  }
+  // draw actual circles (outline + optional dashed radius line & label), beneath point markers
+  let circleSvg = '';
+  (circles || []).forEach(c => {
+    const cx = gx(c.x), cy = gy(c.y), rpx = c.r * gScale();
+    const color = c.color || '#9b5de5';
+    circleSvg += `<circle cx="${cx}" cy="${cy}" r="${rpx}" fill="${color}22" stroke="${color}" stroke-width="2.5"/>`;
+    if(c.showRadius){
+      const ex = gx(c.x + c.r), ey = gy(c.y);
+      circleSvg += `<circle cx="${ex}" cy="${ey}" r="4" fill="${color}"/>`;
+      circleSvg += `<line x1="${cx}" y1="${cy}" x2="${ex}" y2="${ey}" stroke="${color}" stroke-width="2" stroke-dasharray="4,3"/>`;
+      circleSvg += `<text x="${(cx+ex)/2}" y="${cy-6}" font-size="12" font-weight="800" fill="${color}" text-anchor="middle">r${c.rLabel ? ' = '+c.rLabel : ''}</text>`;
+    }
+  });
+  const marks = markers.map(m => `<circle cx="${gx(m.x)}" cy="${gy(m.y)}" r="6" fill="${m.color}" stroke="#fff" stroke-width="2"/>${m.label ? `<text x="${gx(m.x)+9}" y="${gy(m.y)-8}" font-size="12" font-weight="700" fill="${m.color}">${m.label}</text>` : ''}`).join('');
+  return `<svg viewBox="0 0 ${GRID_PX} ${GRID_PX}" id="plot-grid" style="width:100%; display:block; background:#fff; touch-action:none; cursor:crosshair;" onclick="handlePlotClick(event)">${lines}${circleSvg}${marks}</svg>`;
+}
+
+let plotState = null;
+
+function genPlotRound(){
+  const mode = ['point','midpoint','center'][randInt(0,2)];
+  plotState.circles = [];
+  const range = Math.min(7, diffRange(7));
+  if(mode === 'point'){
+    const x = randInt(-range,range), y = randInt(-range,range);
+    plotState.target = {x,y};
+    plotState.extraMarkers = [];
+    plotState.prompt = `Plot the point ${fmtPoint(x,y)}.`;
+  } else if(mode === 'midpoint'){
+    const x1 = randInt(-range,range), y1 = randInt(-range,range);
+    let x2 = randInt(-range,range), y2 = randInt(-range,range);
+    if((x1+x2) % 2 !== 0) x2 += (x2 < range ? 1 : -1);
+    if((y1+y2) % 2 !== 0) y2 += (y2 < range ? 1 : -1);
+    plotState.target = { x: (x1+x2)/2, y: (y1+y2)/2 };
+    plotState.extraMarkers = [{x:x1,y:y1,label:'A',color:'#6f2dbd'},{x:x2,y:y2,label:'B',color:'#6f2dbd'}];
+    plotState.prompt = `Plot the midpoint of A${fmtPoint(x1,y1)} and B${fmtPoint(x2,y2)}.`;
+  } else {
+    const rMax = Math.max(2, Math.min(6, diffRange(4)));
+    const r = randInt(2,rMax);
+    const h = randInt(-8+r, 8-r), k = randInt(-8+r, 8-r);
+    plotState.target = {x:h,y:k};
+    plotState.extraMarkers = [];
+    plotState.circles = [{x:h, y:k, r, color:'#9b5de5'}];
+    plotState.prompt = `Circle: ${fmtCircle(h,k,r*r)}. Plot its center.`;
+  }
+  plotState.answered = false;
+  renderPlotRound();
+}
+
+function renderPlotRound(){
+  document.getElementById('plot-prompt').textContent = plotState.prompt;
+  document.getElementById('plot-grid-wrap').innerHTML = buildGridSvg(plotState.extraMarkers, plotState.circles);
+  document.getElementById('plot-feedback').textContent = 'Tap the grid to plot your answer.';
+  document.getElementById('plot-progress').textContent = `Round ${plotState.round + 1}/${plotState.totalRounds}`;
+  document.getElementById('plot-continue').style.display = 'none';
+}
+
+function startPlotGame(){
+  const totalRounds = Math.max(3, 5 + diffCfg().roundsDelta);
+  plotState = { round: 0, totalRounds, correct: 0, target: null, extraMarkers: [], circles: [], prompt: '', answered: false };
+  genPlotRound();
+  go('screen-plot');
+}
+
+function handlePlotClick(evt){
+  if(!plotState || plotState.answered) return;
+  const svg = evt.currentTarget;
+  const rect = svg.getBoundingClientRect();
+  const scale = GRID_PX / rect.width;
+  const px = (evt.clientX - rect.left) * scale;
+  const py = (evt.clientY - rect.top) * scale;
+  const x = Math.round((px - GRID_PX/2) / gScale());
+  const y = Math.round((GRID_PX/2 - py) / gScale());
+  plotState.answered = true;
+  const correct = (x === plotState.target.x && y === plotState.target.y);
+  if(correct) plotState.correct++;
+  const markers = plotState.extraMarkers.concat([
+    { x: plotState.target.x, y: plotState.target.y, color: '#35c266', label: 'Answer' },
+  ]);
+  if(!correct) markers.push({ x, y, color: '#ff5468', label: 'You' });
+  // once the center is revealed, show the full circle outline + radius line so it reads
+  // like an actual geometric figure, not just a lone point
+  const revealCircles = (plotState.circles || []).map(c => ({...c, color:'#35c266', showRadius:true, rLabel:String(c.r)}));
+  document.getElementById('plot-grid-wrap').innerHTML = buildGridSvg(markers, revealCircles);
+  document.getElementById('plot-feedback').textContent = correct
+    ? '✨ Exactly right!'
+    : `Not quite — the answer was ${fmtPoint(plotState.target.x, plotState.target.y)}.`;
+  document.getElementById('plot-continue').style.display = 'block';
+}
+
+function proceedPlot(){
+  plotState.round++;
+  if(plotState.round >= plotState.totalRounds){
+    const xp = 10 + plotState.correct * 5;
+    const gold = 5 + plotState.correct * 3;
+    awardArcadeRewards(xp, gold, `You plotted ${plotState.correct}/${plotState.totalRounds} correctly!`);
+    return;
+  }
+  genPlotRound();
+}
+
+// ---------- arcade: speed round ----------
+let speedState = null;
+let speedProblem = null;
+
+function startSpeedRound(){
+  const timeLeft = Math.round(30 * diffCfg().timeMult);
+  speedState = { timeLeft, correct: 0, timer: null, active: true };
+  document.getElementById('speed-score').textContent = '0';
+  document.getElementById('speed-time').textContent = String(timeLeft);
+  document.getElementById('speed-explain').style.display = 'none';
+  document.getElementById('speed-next-btn').style.display = 'none';
+  nextSpeedProblem();
+  go('screen-speedround');
+  startSpeedTimer();
+}
+
+function startSpeedTimer(){
+  speedState.timer = setInterval(() => {
+    speedState.timeLeft--;
+    document.getElementById('speed-time').textContent = speedState.timeLeft;
+    if(speedState.timeLeft <= 0){
+      clearInterval(speedState.timer);
+      finishSpeedRound();
+    }
+  }, 1000);
+}
+
+function nextSpeedProblem(){
+  if(!speedState || !speedState.active) return;
+  speedProblem = genProblem(randInt(0, WORLDS.length - 1));
+  document.getElementById('speed-problem').textContent = speedProblem.prompt;
+  const box = document.getElementById('speed-options');
+  box.innerHTML = '';
+  speedProblem.options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.textContent = opt.text;
+    btn.onclick = () => speedAnswer(opt, btn);
+    box.appendChild(btn);
+  });
+  document.getElementById('speed-explain').style.display = 'none';
+  document.getElementById('speed-next-btn').style.display = 'none';
+}
+
+function speedAnswer(opt, btnEl){
+  if(!speedState || !speedState.active || speedState.timeLeft <= 0) return;
+  document.querySelectorAll('#speed-options .option-btn').forEach(b => b.disabled = true);
+  if(opt.correct){
+    btnEl.classList.add('correct');
+    speedState.correct++;
+    document.getElementById('speed-score').textContent = speedState.correct;
+    setTimeout(nextSpeedProblem, 350);
+  } else {
+    btnEl.classList.add('incorrect');
+    document.querySelectorAll('#speed-options .option-btn').forEach((b, i) => {
+      if(speedProblem.options[i].correct) b.classList.add('correct');
+    });
+    // Pause the clock so there's time to read why the answer was wrong.
+    clearInterval(speedState.timer);
+    const explainBox = document.getElementById('speed-explain');
+    explainBox.textContent = '💡 ' + getMistakeText(speedProblem, opt);
+    explainBox.style.display = 'block';
+    document.getElementById('speed-next-btn').style.display = 'block';
+  }
+}
+
+function continueSpeedAfterWrong(){
+  if(!speedState || !speedState.active) return;
+  document.getElementById('speed-explain').style.display = 'none';
+  document.getElementById('speed-next-btn').style.display = 'none';
+  startSpeedTimer();
+  nextSpeedProblem();
+}
+
+function finishSpeedRound(){
+  if(!speedState) return;
+  speedState.active = false;
+  const xp = speedState.correct * 4;
+  const gold = speedState.correct * 2;
+  awardArcadeRewards(xp, gold, `You cast ${speedState.correct} correct spells in 30 seconds!`);
+}
+
+function quitSpeedRound(){
+  if(speedState){
+    speedState.active = false;
+    clearInterval(speedState.timer);
+  }
+  go('screen-arcade');
+}
+
+// ---------- arcade: realm board (Monopoly-inspired dice board) ----------
+// 12-space ring: 4 corners + 8 edge spaces (one math space per world type).
+const BOARD_SPACES = [
+  { type:'go',       name:'Realm Gate',    emoji:'🏰', row:4, col:1 },
+  { type:'math',     name:'Woods Trail',   emoji:'🌲', row:4, col:2, worldType:'foundations' },
+  { type:'treasure', name:'Treasure',      emoji:'💰', row:4, col:3 },
+  { type:'chance',   name:'Mystic Well',   emoji:'🔮', row:4, col:4 },
+  { type:'math',     name:'Ruins Path',    emoji:'🏛️', row:3, col:4, worldType:'circle-cr' },
+  { type:'treasure', name:'Treasure',      emoji:'💰', row:2, col:4 },
+  { type:'rest',     name:"Wizard's Rest", emoji:'🏕️', row:1, col:4 },
+  { type:'math',     name:'Peaks Climb',   emoji:'🌋', row:1, col:3, worldType:'circle-diameter' },
+  { type:'treasure', name:'Treasure',      emoji:'💰', row:1, col:2 },
+  { type:'rift',     name:'Shadow Rift',   emoji:'🕳️', row:1, col:1 },
+  { type:'math',     name:'Frost Path',    emoji:'❄️', row:2, col:1, worldType:'position' },
+  { type:'treasure', name:'Treasure',      emoji:'💰', row:3, col:1 },
+];
+
+const CHANCE_CARDS = [
+  { text:'A friendly sprite grants a scroll of insight.', gold:10, xp:5 },
+  { text:'You trip over a gnarled root.', gold:-6, xp:0 },
+  { text:'You find a lost coin pouch on the path.', gold:12, xp:0 },
+  { text:'A riddle box takes a while to crack, but you learn from it.', gold:0, xp:8 },
+  { text:'A prankster pixie swipes a few coins.', gold:-8, xp:0 },
+  { text:'The Academy sends a scholarship refund your way!', gold:15, xp:0 },
+];
+
+let boardState = null;
+
+function worldIndexForType(worldType){
+  const idx = WORLDS.findIndex(w => w.type === worldType);
+  return idx === -1 ? 0 : idx;
+}
+
+function startBoardGame(){
+  boardState = {
+    pos: 0, rollsLeft: 8, totalXp: 0, totalGold: 0,
+    awaitingAnswer: false, currentProblem: null,
+    showingExplain: false, explainText: '', pendingContinueMsg: ''
+  };
+  renderBoard('Tap Roll to begin your lap of the realm.');
+  go('screen-board');
+}
+
+function renderBoard(logText){
+  const grid = document.getElementById('board-grid-wrap');
+  let html = '<div class="board-grid">';
+  BOARD_SPACES.forEach((s, i) => {
+    const isCorner = (s.row === 1 || s.row === 4) && (s.col === 1 || s.col === 4);
+    const isCurrent = i === boardState.pos;
+    html += `<div class="board-cell${isCorner ? ' corner' : ''}${isCurrent ? ' current' : ''}" style="grid-row:${s.row};grid-column:${s.col};">
+      ${isCurrent ? `<span class="board-token">${state.petEmoji || '🧙'}</span>` : ''}
+      <span>${s.emoji}</span><span class="cell-label">${s.name}</span>
+    </div>`;
+  });
+  html += `<div class="board-center">
+    <div class="dice">🎲</div>
+    <div class="rolls-left">Rolls left: ${boardState.rollsLeft}</div>
+  </div>`;
+  html += '</div>';
+  grid.innerHTML = html;
+
+  document.getElementById('board-gold').textContent = boardState.totalGold;
+  document.getElementById('board-xp').textContent = boardState.totalXp;
+  if(logText !== undefined) document.getElementById('board-log').textContent = logText;
+
+  const problemWrap = document.getElementById('board-problem-wrap');
+  const rollBtn = document.getElementById('board-roll-btn');
+  const claimBtn = document.getElementById('board-claim-btn');
+  const continueBtn = document.getElementById('board-continue-btn');
+
+  if(boardState.awaitingAnswer && boardState.currentProblem){
+    if(boardState.showingExplain){
+      problemWrap.innerHTML = `<div class="problem">${boardState.currentProblem.prompt}</div><div class="explain-box">💡 ${boardState.explainText}</div>`;
+      rollBtn.style.display = 'none';
+      claimBtn.style.display = 'none';
+      continueBtn.style.display = 'block';
+    } else {
+      problemWrap.innerHTML = `<div class="problem">${boardState.currentProblem.prompt}</div><div class="options" id="board-options"></div>`;
+      const box = document.getElementById('board-options');
+      boardState.currentProblem.options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.textContent = opt.text;
+        btn.onclick = () => boardAnswer(i, btn);
+        box.appendChild(btn);
+      });
+      rollBtn.style.display = 'none';
+      claimBtn.style.display = 'none';
+      continueBtn.style.display = 'none';
+    }
+  } else {
+    problemWrap.innerHTML = '';
+    continueBtn.style.display = 'none';
+    if(boardState.rollsLeft <= 0){
+      rollBtn.style.display = 'none';
+      claimBtn.style.display = 'block';
+    } else {
+      rollBtn.style.display = 'block';
+      claimBtn.style.display = 'none';
+    }
+  }
+}
+
+function rollDice(){
+  if(!boardState || boardState.awaitingAnswer || boardState.rollsLeft <= 0) return;
+  const roll = randInt(1, 6);
+  boardState.rollsLeft--;
+  let newPos = boardState.pos + roll;
+  let msgParts = [`🎲 Rolled a ${roll}.`];
+  if(newPos >= BOARD_SPACES.length){
+    newPos -= BOARD_SPACES.length;
+    boardState.totalGold += 15;
+    msgParts.push('Passed the Realm Gate! +15 🪙');
+  }
+  boardState.pos = newPos;
+  resolveBoardSpace(msgParts);
+}
+
+function resolveBoardSpace(msgParts){
+  const space = BOARD_SPACES[boardState.pos];
+  if(space.type === 'go'){
+    boardState.totalGold += 20;
+    msgParts.push(`Landed on ${space.name}! +20 🪙`);
+    renderBoard(msgParts.join(' '));
+  } else if(space.type === 'treasure'){
+    const g = randInt(5, 15);
+    boardState.totalGold += g;
+    msgParts.push(`Found treasure! +${g} 🪙`);
+    renderBoard(msgParts.join(' '));
+  } else if(space.type === 'rest'){
+    const g = randInt(3, 8);
+    boardState.totalGold += g;
+    msgParts.push(`You rest at ${space.name}. +${g} 🪙`);
+    renderBoard(msgParts.join(' '));
+  } else if(space.type === 'rift'){
+    const g = Math.min(boardState.totalGold, randInt(5, 12));
+    boardState.totalGold -= g;
+    msgParts.push(g > 0 ? `A ${space.name} rattles your pouch. -${g} 🪙` : `A ${space.name} looms, but your pouch is already empty.`);
+    renderBoard(msgParts.join(' '));
+  } else if(space.type === 'chance'){
+    const card = CHANCE_CARDS[randInt(0, CHANCE_CARDS.length - 1)];
+    boardState.totalGold += card.gold;
+    boardState.totalXp += card.xp;
+    const bits = [];
+    if(card.gold) bits.push(`${card.gold > 0 ? '+' : ''}${card.gold} 🪙`);
+    if(card.xp) bits.push(`+${card.xp} XP`);
+    msgParts.push(`🔮 ${card.text} (${bits.join(', ')})`);
+    renderBoard(msgParts.join(' '));
+  } else if(space.type === 'math'){
+    boardState.awaitingAnswer = true;
+    boardState.currentProblem = genProblem(worldIndexForType(space.worldType));
+    renderBoard(msgParts.join(' '));
+  }
+}
+
+function boardAnswer(index, btnEl){
+  const buttons = document.querySelectorAll('#board-options .option-btn');
+  buttons.forEach(b => b.disabled = true);
+  const chosen = boardState.currentProblem.options[index];
+  if(chosen.correct){
+    btnEl.classList.add('correct');
+    const g = randInt(8, 15), x = 8;
+    boardState.totalGold += g;
+    boardState.totalXp += x;
+    const msg = `✨ Correct! +${g} 🪙 +${x} XP`;
+    boardState.awaitingAnswer = false;
+    boardState.currentProblem = null;
+    setTimeout(() => renderBoard(msg), 900);
+  } else {
+    btnEl.classList.add('incorrect');
+    buttons.forEach((b, i) => { if(boardState.currentProblem.options[i].correct) b.classList.add('correct'); });
+    boardState.showingExplain = true;
+    boardState.explainText = getMistakeText(boardState.currentProblem, chosen);
+    boardState.pendingContinueMsg = 'That spell fizzled — no reward from this space.';
+    renderBoard('❌ Not quite this time.');
+  }
+}
+
+function continueAfterBoardWrong(){
+  if(!boardState) return;
+  boardState.awaitingAnswer = false;
+  boardState.currentProblem = null;
+  boardState.showingExplain = false;
+  const msg = boardState.pendingContinueMsg;
+  boardState.pendingContinueMsg = '';
+  renderBoard(msg);
+}
+
+function finishBoardGame(){
+  if(!boardState) return;
+  awardArcadeRewards(boardState.totalXp, boardState.totalGold, 'You circled the Realm Board and gathered your rewards!');
+  boardState = null;
+}
+
+// ---------- arcade: distance duel ----------
+const DUEL_TRIPLES = TRIPLES.filter(t => Math.max(t[0], t[1]) <= GRID_RANGE);
+function getDuelTriples(){
+  const pool = diffTriples().filter(t => Math.max(t[0], t[1]) <= GRID_RANGE);
+  return pool.length ? pool : DUEL_TRIPLES.slice(0,1);
+}
+let duelState = null;
+let duelDragging = false;
+
+function buildDuelSvg(A){
+  let lines = '';
+  for(let i = -GRID_RANGE; i <= GRID_RANGE; i++){
+    const axis = i === 0;
+    lines += `<line x1="${gx(i)}" y1="0" x2="${gx(i)}" y2="${GRID_PX}" stroke="${axis?'#6f2dbd':'#efe6fb'}" stroke-width="${axis?2:1}"/>`;
+    lines += `<line x1="0" y1="${gy(i)}" x2="${GRID_PX}" y2="${gy(i)}" stroke="${axis?'#6f2dbd':'#efe6fb'}" stroke-width="${axis?2:1}"/>`;
+  }
+  const ax = gx(A.x), ay = gy(A.y);
+  const markerA = `<circle cx="${ax}" cy="${ay}" r="6" fill="#6f2dbd" stroke="#fff" stroke-width="2"/><text x="${ax+9}" y="${ay-8}" font-size="12" font-weight="700" fill="#6f2dbd">A</text>`;
+  const line = `<line id="duel-line" x1="${ax}" y1="${ay}" x2="${ax}" y2="${ay}" stroke="#ffb703" stroke-width="3" stroke-dasharray="6,4" style="opacity:0"/>`;
+  const label = `<text id="duel-live-label" x="${ax}" y="${ay-8}" font-size="13" font-weight="800" fill="#c98600" text-anchor="middle" style="opacity:0">0</text>`;
+  const handle = `<circle id="duel-handle" cx="${ax}" cy="${ay}" r="11" fill="#ffb703" stroke="#fff" stroke-width="3" style="cursor:grab; touch-action:none;"/>`;
+  return `<svg viewBox="0 0 ${GRID_PX} ${GRID_PX}" id="duel-grid-svg" style="width:100%; display:block; background:#fff; touch-action:none;">${lines}${line}${markerA}${handle}${label}</svg>`;
+}
+
+function genDuelRound(){
+  const pool = getDuelTriples();
+  const t = pool[randInt(0, pool.length - 1)];
+  const maxLeg = Math.max(t[0], t[1]);
+  const lo = -GRID_RANGE + maxLeg, hi = GRID_RANGE - maxLeg;
+  const Ax = randInt(lo, hi), Ay = randInt(lo, hi);
+  duelState.A = { x: Ax, y: Ay };
+  duelState.target = t[2];
+  duelState.roundLocked = false;
+  duelState.lastPos = null;
+  renderDuelRound('Drag the ruler handle out to the right length!');
+}
+
+function renderDuelRound(msg){
+  document.getElementById('duel-prompt').textContent = `Point A${fmtPoint(duelState.A.x, duelState.A.y)} — drag the ruler out to exactly ${duelState.target} units away.`;
+  document.getElementById('duel-grid-wrap').innerHTML = buildDuelSvg(duelState.A);
+  const svg = document.getElementById('duel-grid-svg');
+  svg.addEventListener('pointermove', duelPointerMove);
+  svg.addEventListener('pointerup', duelPointerUp);
+  svg.addEventListener('pointercancel', duelPointerUp);
+  document.getElementById('duel-handle').addEventListener('pointerdown', duelPointerDown);
+  document.getElementById('duel-feedback').textContent = msg;
+}
+
+function duelPointerDown(evt){
+  if(!duelState || duelState.roundLocked) return;
+  evt.preventDefault();
+  duelDragging = true;
+  document.getElementById('duel-grid-svg').setPointerCapture(evt.pointerId);
+}
+
+function duelPointerMove(evt){
+  if(!duelDragging || !duelState || duelState.roundLocked) return;
+  const svg = evt.currentTarget;
+  const rect = svg.getBoundingClientRect();
+  const scale = GRID_PX / rect.width;
+  const px = (evt.clientX - rect.left) * scale;
+  const py = (evt.clientY - rect.top) * scale;
+  const vx = Math.max(-GRID_RANGE, Math.min(GRID_RANGE, (px - GRID_PX/2) / gScale()));
+  const vy = Math.max(-GRID_RANGE, Math.min(GRID_RANGE, (GRID_PX/2 - py) / gScale()));
+  updateDuelHandle(vx, vy);
+}
+
+function updateDuelHandle(vx, vy){
+  const A = duelState.A;
+  const hx = gx(vx), hy = gy(vy);
+  document.getElementById('duel-handle').setAttribute('cx', hx);
+  document.getElementById('duel-handle').setAttribute('cy', hy);
+  const line = document.getElementById('duel-line');
+  line.setAttribute('x1', gx(A.x)); line.setAttribute('y1', gy(A.y));
+  line.setAttribute('x2', hx); line.setAttribute('y2', hy);
+  line.style.opacity = 1;
+  const dist = Math.sqrt((vx - A.x) ** 2 + (vy - A.y) ** 2);
+  const label = document.getElementById('duel-live-label');
+  label.setAttribute('x', (gx(A.x) + hx) / 2);
+  label.setAttribute('y', (gy(A.y) + hy) / 2 - 10);
+  label.textContent = dist.toFixed(1);
+  label.style.opacity = 1;
+  duelState.lastPos = { x: vx, y: vy };
+}
+
+function duelPointerUp(evt){
+  if(!duelDragging) return;
+  duelDragging = false;
+  if(!duelState || duelState.roundLocked || !duelState.lastPos) return;
+  const rx = Math.round(duelState.lastPos.x), ry = Math.round(duelState.lastPos.y);
+  evaluateDuelDrop(rx, ry);
+}
+
+function evaluateDuelDrop(rx, ry){
+  const A = duelState.A;
+  const dx = rx - A.x, dy = ry - A.y;
+  const distSq = dx*dx + dy*dy;
+  const correct = distSq === duelState.target * duelState.target;
+  duelState.roundLocked = true;
+  updateDuelHandle(rx, ry);
+  if(correct){
+    duelState.score++;
+    document.getElementById('duel-score').textContent = duelState.score;
+    document.getElementById('duel-feedback').textContent = `✨ Exactly ${duelState.target} units!`;
+    setTimeout(() => { if(duelState && duelState.timeLeft > 0) genDuelRound(); }, 500);
+  } else {
+    const actual = Math.sqrt(distSq);
+    document.getElementById('duel-feedback').textContent = `Not quite — that's ${actual.toFixed(1)} units. Needed ${duelState.target}.`;
+    setTimeout(() => { if(duelState && duelState.timeLeft > 0) genDuelRound(); }, 1000);
+  }
+}
+
+function startDistanceDuel(){
+  const timeLeft = Math.round(60 * diffCfg().timeMult);
+  duelState = { timeLeft, score: 0, A: null, target: 0, roundLocked: false, lastPos: null, timerId: null };
+  document.getElementById('duel-time').textContent = duelState.timeLeft;
+  document.getElementById('duel-score').textContent = 0;
+  go('screen-duel');
+  genDuelRound();
+  duelState.timerId = setInterval(duelTick, 1000);
+}
+
+function duelTick(){
+  if(!duelState) return;
+  duelState.timeLeft--;
+  document.getElementById('duel-time').textContent = Math.max(0, duelState.timeLeft);
+  if(duelState.timeLeft <= 0){
+    clearInterval(duelState.timerId);
+    endDistanceDuel();
+  }
+}
+
+function endDistanceDuel(){
+  if(!duelState) return;
+  const score = duelState.score;
+  const xp = 8 + score * 6;
+  const gold = 4 + score * 4;
+  duelState = null;
+  awardArcadeRewards(xp, gold, `You measured ${score} segment${score === 1 ? '' : 's'} exactly right!`);
+}
+
+function quitDuel(){
+  if(duelState) clearInterval(duelState.timerId);
+  duelState = null;
+  go('screen-arcade');
+}
+
+// ---------- arcade: equation builder ----------
+let builderState = null;
+
+function buildChipPool(correctVals){
+  const blocked = new Set(correctVals);
+  const decoys = [];
+  const tryAdd = v => { if(v >= 0 && !blocked.has(v) && !decoys.includes(v)) decoys.push(v); };
+  correctVals.forEach(v => { tryAdd(v + 1); tryAdd(v + 2); tryAdd(Math.max(0, v - 1)); });
+  let guard = 0;
+  while(decoys.length < 3 && guard < 30){ tryAdd(randInt(0, 20)); guard++; }
+  return shuffle([...correctVals, ...decoys.slice(0, 3)]);
+}
+
+function genBuilderRound(){
+  const mode = ['direct', 'diameter', 'centerpoint'][randInt(0, 2)];
+  let h, k, r2, promptText, explanation;
+  const range = diffRange(8), rangeSmall = diffRange(6);
+  if(mode === 'direct'){
+    h = randInt(-range, range); k = randInt(-range, range);
+    const rMax = diffRange(9);
+    const r = randInt(2, Math.max(3,rMax)); r2 = r * r;
+    promptText = `A circle has center ${fmtPoint(h, k)} and radius ${r}. Complete its equation.`;
+    explanation = `Plug h = ${h}, k = ${k}, r = ${r} into (x-h)² + (y-k)² = r² → r² = ${r2}.`;
+  } else if(mode === 'diameter'){
+    const x1 = randInt(-range, range), y1 = randInt(-range, range);
+    const dx = randInt(-rangeSmall, rangeSmall) * 2, dy = randInt(-rangeSmall, rangeSmall) * 2;
+    const x2 = x1 + dx, y2 = y1 + dy;
+    h = (x1 + x2) / 2; k = (y1 + y2) / 2;
+    const dist2 = dx*dx + dy*dy;
+    r2 = dist2 / 4;
+    promptText = `A${fmtPoint(x1, y1)} and B${fmtPoint(x2, y2)} are endpoints of a diameter. Complete the circle's equation.`;
+    explanation = `Center = midpoint of AB = (${h}, ${k}). r² = distance(A,B)²/4 = ${dist2}/4 = ${r2}.`;
+  } else {
+    h = randInt(-rangeSmall, rangeSmall); k = randInt(-rangeSmall, rangeSmall);
+    const pool = diffTriples();
+    const t = pool[randInt(0, pool.length - 1)];
+    const sx = Math.random() < 0.5 ? 1 : -1, sy = Math.random() < 0.5 ? 1 : -1;
+    const swap = Math.random() < 0.5;
+    const dx = (swap ? t[1] : t[0]) * sx, dy = (swap ? t[0] : t[1]) * sy;
+    const px = h + dx, py = k + dy;
+    r2 = t[2] * t[2];
+    promptText = `A circle is centered at ${fmtPoint(h, k)} and passes through point P${fmtPoint(px, py)}. Complete its equation.`;
+    explanation = `r² = distance(center, P)² = (${dx})² + (${dy})² = ${r2}.`;
+  }
+  builderState.h = h; builderState.k = k; builderState.r2 = r2;
+  builderState.targets = { h: Math.abs(h), k: Math.abs(k), r2 };
+  builderState.filled = { h: null, k: null, r2: null };
+  builderState.slotOrder = ['h', 'k', 'r2'];
+  builderState.promptText = promptText;
+  builderState.explanation = explanation;
+  builderState.chips = buildChipPool([Math.abs(h), Math.abs(k), r2]).map(v => ({ value: v, used: false }));
+  builderState.locked = false;
+  renderBuilderRound();
+}
+
+function renderBuilderRound(){
+  document.getElementById('builder-prompt').textContent = builderState.promptText;
+  document.getElementById('builder-progress').textContent = `Round ${builderState.round + 1}/${builderState.totalRounds}`;
+  document.getElementById('builder-feedback').textContent = 'Tap the chips to fill in h, k, and r².';
+  document.getElementById('builder-explain').style.display = 'none';
+  document.getElementById('builder-check-btn').style.display = 'none';
+  document.getElementById('builder-continue-btn').style.display = 'none';
+  renderBuilderEquation();
+  renderBuilderChips();
+}
+
+function renderBuilderEquation(){
+  const h = builderState.h, k = builderState.k;
+  const hSign = h >= 0 ? '-' : '+';
+  const kSign = k >= 0 ? '-' : '+';
+  const blank = (slot) => {
+    const filledIdx = builderState.filled[slot];
+    const val = filledIdx !== null ? builderState.chips[filledIdx].value : '?';
+    let cls = 'eq-blank' + (filledIdx !== null ? ' filled' : '');
+    if(builderState.locked){
+      cls += (filledIdx !== null && val === builderState.targets[slot]) ? ' correct' : ' incorrect';
+    }
+    return `<span class="${cls}" onclick="builderBlankClick('${slot}')">${val}</span>`;
+  };
+  document.getElementById('builder-eq-wrap').innerHTML =
+    `<div class="eq-display">(x ${hSign} ${blank('h')})² + (y ${kSign} ${blank('k')})² = ${blank('r2')}</div>`;
+}
+
+function renderBuilderChips(){
+  const wrap = document.getElementById('builder-chips');
+  wrap.innerHTML = '';
+  builderState.chips.forEach((chip, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'chip';
+    btn.textContent = chip.value;
+    btn.disabled = chip.used || builderState.locked;
+    btn.onclick = () => builderChipClick(i);
+    wrap.appendChild(btn);
+  });
+}
+
+function builderChipClick(i){
+  if(builderState.locked) return;
+  const chip = builderState.chips[i];
+  if(chip.used) return;
+  const nextSlot = builderState.slotOrder.find(s => builderState.filled[s] === null);
+  if(!nextSlot) return;
+  builderState.filled[nextSlot] = i;
+  chip.used = true;
+  renderBuilderEquation();
+  renderBuilderChips();
+  const allFilled = builderState.slotOrder.every(s => builderState.filled[s] !== null);
+  document.getElementById('builder-check-btn').style.display = allFilled ? 'block' : 'none';
+}
+
+function builderBlankClick(slot){
+  if(builderState.locked) return;
+  const idx = builderState.filled[slot];
+  if(idx === null) return;
+  builderState.chips[idx].used = false;
+  builderState.filled[slot] = null;
+  renderBuilderEquation();
+  renderBuilderChips();
+  document.getElementById('builder-check-btn').style.display = 'none';
+}
+
+function checkBuilderAnswer(){
+  builderState.locked = true;
+  const allCorrect = builderState.slotOrder.every(s => {
+    const idx = builderState.filled[s];
+    return idx !== null && builderState.chips[idx].value === builderState.targets[s];
+  });
+  if(allCorrect) builderState.correct++;
+  renderBuilderEquation();
+  renderBuilderChips();
+  document.getElementById('builder-feedback').textContent = allCorrect ? '✨ Equation complete!' : 'Not quite — check the highlighted spots.';
+  document.getElementById('builder-explain').style.display = 'block';
+  document.getElementById('builder-explain').textContent = '💡 ' + builderState.explanation;
+  document.getElementById('builder-check-btn').style.display = 'none';
+  document.getElementById('builder-continue-btn').style.display = 'block';
+}
+
+function proceedBuilder(){
+  builderState.round++;
+  if(builderState.round >= builderState.totalRounds){
+    const xp = 10 + builderState.correct * 6;
+    const gold = 5 + builderState.correct * 4;
+    const correct = builderState.correct, total = builderState.totalRounds;
+    builderState = null;
+    awardArcadeRewards(xp, gold, `You completed ${correct}/${total} equations correctly!`);
+    return;
+  }
+  genBuilderRound();
+}
+
+function startEquationBuilder(){
+  const totalRounds = Math.max(3, 5 + diffCfg().roundsDelta);
+  builderState = { round: 0, totalRounds, correct: 0 };
+  go('screen-builder');
+  genBuilderRound();
+}
+
+function quitBuilder(){
+  builderState = null;
+  go('screen-arcade');
+}
+
+renderWorldMap();
+</script>
+</body>
+</html>
